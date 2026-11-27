@@ -6,12 +6,12 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>@(ViewData["Title"] is string t && t.Length > 0 ? t + " · " : "")JEntra</title>
+    <title>@(ViewData["Title"] is string t && t.Length > 0 ? t + " · " : "")JPEntra</title>
     <link rel="icon" href="~/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="~/site.css" asp-append-version="true" />
     <script>
         // Theme before first paint (same three themes as JPlay)
-        try { document.documentElement.dataset.theme = localStorage.getItem('jentra-theme') || 'dark'; } catch (e) { }
+        try { document.documentElement.dataset.theme = localStorage.getItem('jpentra-theme') || 'dark'; } catch (e) { }
     </script>
 </head>
 <body>
@@ -53,7 +53,7 @@
             var cur = document.documentElement.dataset.theme || 'dark';
             var next = themes[(themes.indexOf(cur) + 1) % themes.length];
             document.documentElement.dataset.theme = next;
-            try { localStorage.setItem('jentra-theme', next); } catch (e) { }
+            try { localStorage.setItem('jpentra-theme', next); } catch (e) { }
             label();
         });
     })();
