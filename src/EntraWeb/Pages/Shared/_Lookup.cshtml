@@ -1,0 +1,60 @@
+@model LookupPageModel
+@if (!string.IsNullOrEmpty(Model.Heading))
+{
+    <h1>@Model.Heading @if (Model.Kind != null) {<span class="kind">@Model.Kind</span>}</h1>
+    @if (!string.IsNullOrEmpty(Model.Subtitle)) {<p class="subtitle">@Model.Subtitle</p>}
+}
+@if (Model.Error != null)
+{
+    <p class="error">@Model.Error</p>
+}
+@if (Model.Sections.Count > 1)
+{
+    <nav class="toc">
+        @foreach (var s in Model.Sections)
+        {
+            <a href="#@s.Anchor" class="@(s.Error != null ? "has-error" : s.Count == 0 ? "empty" : "")">@s.Title <b>@(s.Error != null ? "!" : s.Count.ToString())</b></a>
+        }
+    </nav>
+}
+@foreach (var s in Model.Sections)
+{
+    <section id="@s.Anchor">
+        <h2>@s.Title</h2>
+        @if (s.Note != null) {<p class="note">@s.Note</p>}
+        @if (s.Error != null)
+        {
+            <p class="error">@s.Error</p>
+        }
+        else if (s.Pairs != null)
+        {
+            <table class="kv">
+                @foreach (var p in s.Pairs)
+                {
+                    <tr><th>@p.Key</th><td class="@p.Value.Css">@if (p.Value.Href != null) {<a href="@p.Value.Href">@p.Value.Text</a>} else {@p.Value.Text}</td></tr>
+                }
+            </table>
+        }
+        else if (s.Rows.Count == 0)
+        {
+            <p class="none">None</p>
+        }
+        else
+        {
+            <table>
+                <thead><tr>@foreach (var c in s.Columns) {<th>@c</th>}</tr></thead>
+                <tbody>
+                @foreach (var r in s.Rows)
+                {
+                    <tr>
+                        @foreach (var c in r)
+                        {
+                            <td class="@c.Css">@if (c.Href != null) {<a href="@c.Href">@c.Text</a>} else {@c.Text}</td>
+                        }
+                    </tr>
+                }
+                </tbody>
+            </table>
+        }
+    </section>
+}

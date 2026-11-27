@@ -1,0 +1,97 @@
+# EntraWeb app. Workload identity = no client secret.
+# The ServiceAccount name/namespace MUST match the federated credential subject:
+#   system:serviceaccount:entra-gui:entra-gui
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: entra-gui
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: entra-gui
+  namespace: entra-gui
+  annotations:
+    azure.workload.identity/client-id: 8279a68c-bd68-4b1e-a6ce-5f0b867c9436
+    azure.workload.identity/tenant-id: da71b1aa-0178-41c2-a31c-75c6b7064ad9
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: entraweb
+  namespace: entra-gui
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: entraweb }
+  template:
+    metadata:
+      labels:
+        app: entraweb
+        azure.workload.identity/use: "true"   # injects AZURE_FEDERATED_TOKEN_FILE etc.
+    spec:
+      serviceAccountName: entra-gui
+      # Only needed if the GHCR package is private (see README):
+      # imagePullSecrets:
+      #   - name: ghcr
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: web
+          image: ghcr.io/jpvaneerde/entraweb:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+          env:
+            - { name: AzureAd__Instance,  value: "https://login.microsoftonline.com/" }
+            - { name: AzureAd__TenantId,  value: "da71b1aa-0178-41c2-a31c-75c6b7064ad9" }
+            - { name: AzureAd__ClientId,  value: "8279a68c-bd68-4b1e-a6ce-5f0b867c9436" }
+            - { name: AzureAd__CallbackPath, value: "/signin-oidc" }
+            # Client authentication via the workload identity token instead of a secret
+            - { name: AzureAd__ClientCredentials__0__SourceType, value: "SignedAssertionFilePath" }
+            # Behind the gateway: trust X-Forwarded-Proto so redirect URIs are https://
+            - { name: ASPNETCORE_FORWARDEDHEADERS_ENABLED, value: "true" }
+          resources:
+            requests: { cpu: 50m,  memory: 128Mi }
+            limits:   { memory: 384Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+          readinessProbe:
+            httpGet: { path: /healthz, port: 8080 }
+            periodSeconds: 10
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: entraweb
+  namespace: entra-gui
+spec:
+  selector: { app: entraweb }
+  ports:
+    - port: 80
+      targetPort: 8080
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: entraweb
+  namespace: entra-gui
+spec:
+  parentRefs:
+    - name: public
+      namespace: gateway
+      sectionName: https-entra
+  hostnames:
+    - entra.intherapy.eu
+  rules:
+    - backendRefs:
+        - name: entraweb
+          port: 80

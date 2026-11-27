@@ -1,0 +1,14 @@
+@page
+@model IndexModel
+@{ ViewData["Title"] = Model.Q; }
+@if (string.IsNullOrWhiteSpace(Model.Q))
+{
+    <h1>Entra ID lookup</h1>
+    <p class="subtitle">Search for a user, group, enterprise application, managed identity or app registration.
+        You can also paste an object ID or application (client) ID.</p>
+    <p class="note">Everything is read with your own permissions: you see what your account is allowed to see.</p>
+}
+else
+{
+    <partial name="_Lookup" model="Model" />
+}

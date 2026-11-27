@@ -1,0 +1,6 @@
+**/bin/
+**/obj/
+.git/
+.github/
+k8s/
+*.md

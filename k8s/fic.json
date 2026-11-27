@@ -1,0 +1,7 @@
+{
+  "name": "aks-jp-cl-entra-gui",
+  "issuer": "https://swedencentral.oic.prod-aks.azure.com/da71b1aa-0178-41c2-a31c-75c6b7064ad9/a9b0936d-d0fb-4e29-a58e-dc871829138f/",
+  "subject": "system:serviceaccount:entra-gui:entra-gui",
+  "audiences": ["api://AzureADTokenExchange"],
+  "description": "jp-cl AKS workload identity for entra-gui"
+}
