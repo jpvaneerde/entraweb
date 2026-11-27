@@ -11,6 +11,8 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Identity.Web" Version="3.*" />
     <PackageReference Include="Microsoft.Identity.Web.UI" Version="3.*" />
+    <!-- Lift the vulnerable transitive 9.0.x version (NU1902/NU1903) -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.*" />
   </ItemGroup>
 
 </Project>

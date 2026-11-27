@@ -1,5 +1,6 @@
 using EntraWeb.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
 using static EntraWeb.Services.Section;
 
 namespace EntraWeb.Pages;
