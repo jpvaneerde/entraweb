@@ -1,26 +1,62 @@
+@{
+    var isHome = ViewData["Home"] is true;
+}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>@(ViewData["Title"] is string t && t.Length > 0 ? t + " · " : "")Entra lookup</title>
+    <title>@(ViewData["Title"] is string t && t.Length > 0 ? t + " · " : "")JEntra</title>
+    <link rel="icon" href="~/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="~/site.css" asp-append-version="true" />
+    <script>
+        // Theme before first paint (same three themes as JPlay)
+        try { document.documentElement.dataset.theme = localStorage.getItem('jentra-theme') || 'dark'; } catch (e) { }
+    </script>
 </head>
 <body>
-<header>
-    <a class="brand" href="/">Entra lookup</a>
-    @if (User.Identity?.IsAuthenticated == true)
-    {
-        <form class="search" method="get" action="/">
-            <input name="q" type="search" placeholder="Name, UPN, object ID or app ID" value="@Context.Request.Query["q"]" autocomplete="off" />
-            <button type="submit">Search</button>
-        </form>
-        <span class="who">@User.Identity?.Name</span>
-        <a class="signout" href="/MicrosoftIdentity/Account/SignOut">Sign out</a>
-    }
-</header>
-<main>
-    @RenderBody()
-</main>
+<div class="shell">
+    <header>
+        <a href="/" class="logo"><partial name="_Logo" model="false" /></a>
+        @if (User.Identity?.IsAuthenticated == true && !isHome)
+        {
+            <form class="search" method="get" action="/">
+                <input name="q" type="search" placeholder="Name, UPN, object ID or app ID"
+                       value="@Context.Request.Query["q"]" autocomplete="off" />
+                <button class="btn primary small" type="submit">Search</button>
+            </form>
+        }
+        else
+        {
+            <div class="spacer"></div>
+        }
+        <div class="right">
+            <button class="btn ghost small" id="theme" type="button" title="Switch theme">◐</button>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <span class="who muted">@User.Identity?.Name</span>
+                <a class="btn small" href="/MicrosoftIdentity/Account/SignOut">Log out</a>
+            }
+        </div>
+    </header>
+    <main>
+        @RenderBody()
+    </main>
+</div>
+<script>
+    (function () {
+        var themes = ['dark', 'light', 'retro'];
+        var btn = document.getElementById('theme');
+        function label() { btn.title = 'Theme: ' + document.documentElement.dataset.theme + ' (click to switch)'; }
+        label();
+        btn.addEventListener('click', function () {
+            var cur = document.documentElement.dataset.theme || 'dark';
+            var next = themes[(themes.indexOf(cur) + 1) % themes.length];
+            document.documentElement.dataset.theme = next;
+            try { localStorage.setItem('jentra-theme', next); } catch (e) { }
+            label();
+        });
+    })();
+</script>
 </body>
 </html>

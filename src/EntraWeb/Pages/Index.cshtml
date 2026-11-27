@@ -1,12 +1,30 @@
 @page
 @model IndexModel
-@{ ViewData["Title"] = Model.Q; }
+@{
+    ViewData["Title"] = Model.Q;
+    ViewData["Home"] = string.IsNullOrWhiteSpace(Model.Q);
+}
 @if (string.IsNullOrWhiteSpace(Model.Q))
 {
-    <h1>Entra ID lookup</h1>
-    <p class="subtitle">Search for a user, group, enterprise application, managed identity or app registration.
-        You can also paste an object ID or application (client) ID.</p>
-    <p class="note">Everything is read with your own permissions: you see what your account is allowed to see.</p>
+    <div class="hero">
+        <section class="deck">
+            <partial name="_Record" />
+        </section>
+        <section class="panel">
+            <div class="head">
+                <div class="hero-logo"><partial name="_Logo" model="true" /></div>
+                <p class="tag">Who has what. Roles, licenses, PIM and permissions in one place.</p>
+            </div>
+            <form class="card search-card" method="get" action="/">
+                <label class="field">
+                    <span>Find a user, group, app or managed identity</span>
+                    <input name="q" type="search" placeholder="Name, UPN, object ID or app ID" autocomplete="off" autofocus />
+                </label>
+                <button class="btn primary big" type="submit">Search</button>
+            </form>
+            <p class="muted small">Everything is read with your own permissions: you see exactly what your account is allowed to see.</p>
+        </section>
+    </div>
 }
 else
 {

@@ -1,6 +1,6 @@
-# EntraWeb
+# JEntra (EntraWeb)
 
-A small web app for looking up Entra ID objects. You sign in with OpenID Connect, and every query runs **as you**, using delegated Microsoft Graph and Azure Resource Manager permissions. You only ever see what your own account can read.
+Part of the JPlay family (same look as JPlay and JPlaying Now). A small web app for looking up Entra ID objects. You sign in with OpenID Connect, and every query runs **as you**, using delegated Microsoft Graph and Azure Resource Manager permissions. You only ever see what your own account can read.
 
 | Page | Shows |
 |---|---|

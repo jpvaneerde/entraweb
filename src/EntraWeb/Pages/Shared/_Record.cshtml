@@ -1,0 +1,28 @@
+@* A vinyl record, JPlay style. The label carries an identity glyph instead of JPlay's "?". *@
+<div class="record-wrap" aria-hidden="true">
+    <svg class="record" viewBox="0 0 200 200">
+        <defs>
+            <linearGradient id="rec-label" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#34d399" />
+                <stop offset="1" stop-color="#047857" />
+            </linearGradient>
+            <radialGradient id="rec-vinyl" cx="50%" cy="50%" r="50%">
+                <stop offset="0.33" stop-color="#1d2130" />
+                <stop offset="0.34" stop-color="var(--vinyl)" />
+                <stop offset="1" stop-color="var(--vinyl)" />
+            </radialGradient>
+        </defs>
+        <g class="spin">
+            <circle cx="100" cy="100" r="98" fill="url(#rec-vinyl)" />
+            @for (var r = 38; r <= 95; r += 3)
+            {
+                <circle cx="100" cy="100" r="@r" fill="none" stroke="var(--vinyl-groove)" stroke-width="1" />
+            }
+            <circle cx="100" cy="100" r="34" fill="url(#rec-label)" />
+            <circle cx="100" cy="90" r="9.5" fill="var(--label-ink)" />
+            <path d="M82 118a18 15.5 0 0 1 36 0z" fill="var(--label-ink)" />
+            <circle cx="100" cy="100" r="2.6" fill="var(--bg)" />
+        </g>
+    </svg>
+    <div class="sheen"></div>
+</div>

@@ -6,7 +6,7 @@
 }
 @if (Model.Error != null)
 {
-    <p class="error">@Model.Error</p>
+    <p class="notice error">@Model.Error</p>
 }
 @if (Model.Sections.Count > 1)
 {
@@ -19,12 +19,12 @@
 }
 @foreach (var s in Model.Sections)
 {
-    <section id="@s.Anchor">
+    <section id="@s.Anchor" class="card block">
         <h2>@s.Title</h2>
         @if (s.Note != null) {<p class="note">@s.Note</p>}
         @if (s.Error != null)
         {
-            <p class="error">@s.Error</p>
+            <p class="notice error">@s.Error</p>
         }
         else if (s.Pairs != null)
         {
