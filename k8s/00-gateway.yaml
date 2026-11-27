@@ -53,6 +53,17 @@ spec:
       allowedRoutes:
         namespaces:
           from: All
+    - name: https-jpanic
+      protocol: HTTPS
+      port: 8443
+      hostname: jpanic.jplay.cloud
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: jpanic-jplay-cloud-tls
+      allowedRoutes:
+        namespaces:
+          from: All
 ---
 # Redirect plain HTTP to HTTPS (the ACME challenge route cert-manager adds is more specific and still wins)
 apiVersion: gateway.networking.k8s.io/v1
