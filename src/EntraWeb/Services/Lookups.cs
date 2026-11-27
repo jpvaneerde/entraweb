@@ -5,7 +5,7 @@ using static EntraWeb.Services.Section;
 namespace EntraWeb.Services;
 
 /// <summary>Sections shared by the user, group, service principal and app pages.</summary>
-public static class Lookups
+public static partial class Lookups
 {
     static string Q(string s) => ApiClient.Q(s);
 
@@ -13,11 +13,13 @@ public static class Lookups
     /// Entra directory roles via PIM: eligible + active schedule instances for one or more principals
     /// (e.g. the user itself plus the role-assignable groups it is a member of).
     /// </summary>
-    public static Task<Section> EntraRoles(ApiClient api, IReadOnlyList<(string Id, Cell Via)> principals) =>
+    public static Task<Section> EntraRoles(ApiClient api, IReadOnlyList<(string Id, Cell Via)> principals,
+        ConcurrentBag<Flag>? flags = null) =>
         Load("Entra roles (PIM)", new[] { "Role", "Status", "Assignment", "Via", "Scope", "Start", "End" }, async s =>
         {
-            var names = await api.RoleNames();
+            var defs = await api.RoleDefs();
             var rows = new ConcurrentBag<(string Role, string Status, Cell[] Cells)>();
+            var scopes = new ConcurrentBag<string>();
 
             await Task.WhenAll(principals.Select(async p =>
             {
@@ -30,20 +32,43 @@ public static class Lookups
                 {
                     foreach (var i in items)
                     {
-                        var role = names.GetValueOrDefault(i.Str("roleDefinitionId"), i.Str("roleDefinitionId"));
-                        var scope = i.Str("directoryScopeId") is "/" or "" ? "Directory" : i.Str("directoryScopeId");
+                        defs.TryGetValue(i.Str("roleDefinitionId"), out var def);
+                        var role = def?.Name ?? i.Str("roleDefinitionId");
+                        var scopeId = i.Str("directoryScopeId");
+                        var scope = scopeId is "/" or "" ? "Directory" : scopeId;
+                        if (scope != "Directory") scopes.Add(scopeId);
                         var type = status == "Eligible" ? "Eligible" : i.Str("assignmentType"); // Assigned | Activated
+                        var permanent = status == "Active" && type == "Assigned" && i.Str("endDateTime") == "";
+                        if (flags != null && permanent && def?.Privileged == true)
+                            flags.Add(new Flag("bad", $"Permanent active privileged role: {role} (make it PIM-eligible)"));
                         rows.Add((role, status, new[]
                         {
-                            new Cell(role), Status(status), new Cell(type), p.Via, new Cell(scope),
+                            new Cell(role + (def?.Privileged == true ? " ★" : ""), Css: def?.Privileged == true ? "priv" : null),
+                            Status(status), new Cell(type, Css: permanent ? "warn" : null), p.Via, new Cell(scope),
                             new Cell(Json.Date(i.Str("startDateTime"))), new Cell(Json.End(i.Str("endDateTime")))
                         }));
                     }
                 }
             }));
 
+            // Resolve scopes like /administrativeUnits/{id} or /{objectId} to names
+            if (!scopes.IsEmpty)
+            {
+                var ids = scopes.Select(x => x.Split('/', StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? "").Distinct();
+                var objs = await api.GetByIds(ids);
+                foreach (var r in rows)
+                {
+                    var raw = r.Cells[4].Text;
+                    var id = raw.Split('/', StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? "";
+                    if (objs.TryGetValue(id, out var o))
+                        r.Cells[4] = new Cell($"{o.ODataType().Replace("administrativeUnit", "Admin unit")}: {o.Str("displayName")}",
+                            Json.LinkFor(o.Str("@odata.type"), id));
+                }
+            }
+
             foreach (var r in rows.OrderBy(r => r.Status == "Active" ? 0 : 1).ThenBy(r => r.Role))
                 s.Add(r.Cells);
+            s.Note = "★ = privileged role.";
         });
 
     /// <summary>PIM for Groups: eligible + active member/owner assignments, filtered by principal or by group.</summary>
@@ -141,7 +166,8 @@ public static class Lookups
             });
 
     /// <summary>App role assignments (application permissions / app assignments) from a Graph collection.</summary>
-    public static Task<Section> AppRoleAssignments(ApiClient api, string title, string path, bool showPrincipal = false) =>
+    public static Task<Section> AppRoleAssignments(ApiClient api, string title, string path, bool showPrincipal = false,
+        ConcurrentBag<Flag>? flags = null) =>
         Load(title, showPrincipal
                 ? new[] { "Principal", "Type", "Role", "Assigned" }
                 : new[] { "Application / API", "Role", "Assigned" },
@@ -161,8 +187,11 @@ public static class Lookups
                     }
                     else
                     {
+                        var risky = Risky.AppPermissions.Contains(roleName);
+                        if (risky && flags != null)
+                            flags.Add(new Flag("bad", $"High-risk application permission: {roleName} on {a.Str("resourceDisplayName")}"));
                         s.Add(Link(a.Str("resourceDisplayName"), $"/ServicePrincipal/{a.Str("resourceId")}"),
-                            new Cell(roleName), new Cell(Json.Date(a.Str("createdDateTime"))));
+                            new Cell(roleName, Css: risky ? "bad" : null), new Cell(Json.Date(a.Str("createdDateTime"))));
                     }
                 }
             });

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using EntraWeb.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
@@ -16,6 +17,17 @@ public abstract class LookupPageModel(ApiClient api) : PageModel
     public string? Kind { get; set; }
     public string? Error { get; set; }
     public List<Section> Sections { get; } = new();
+
+    /// <summary>Health flags collected while the sections load.</summary>
+    public ConcurrentBag<Flag> Flags { get; } = new();
+
+    /// <summary>Deep links (Entra / Azure portal).</summary>
+    public List<(string Text, string Url)> Links { get; } = new();
+
+    /// <summary>Object id used by "Compare with…" (users only).</summary>
+    public string? CompareId { get; set; }
+
+    protected const string EntraPortal = "https://entra.microsoft.com/#view/";
 
     /// <summary>
     /// Runs the page logic. When the token cache is empty (e.g. after a pod restart) the user is sent

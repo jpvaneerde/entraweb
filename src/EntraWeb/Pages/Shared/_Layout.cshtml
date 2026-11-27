@@ -30,6 +30,13 @@
         {
             <div class="spacer"></div>
         }
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <nav class="mainnav">
+                <a href="/Compare">Compare</a>
+                <a href="/Reports">Reports</a>
+            </nav>
+        }
         <div class="right">
             <button class="btn ghost small" id="theme" type="button" title="Switch theme">◐</button>
             @if (User.Identity?.IsAuthenticated == true)
@@ -55,6 +62,30 @@
             document.documentElement.dataset.theme = next;
             try { localStorage.setItem('jpentra-theme', next); } catch (e) { }
             label();
+        });
+
+        // CSV export for every data table
+        document.querySelectorAll('section.block').forEach(function (sec) {
+            var table = sec.querySelector('table.data');
+            var h2 = sec.querySelector('h2');
+            if (!table || !h2) return;
+            var title = h2.textContent.trim();
+            var b = document.createElement('button');
+            b.type = 'button'; b.className = 'btn ghost small csv'; b.textContent = 'CSV';
+            b.addEventListener('click', function () {
+                var rows = Array.from(table.rows).map(function (tr) {
+                    return Array.from(tr.cells).map(function (c) {
+                        return '"' + c.innerText.replace(/"/g, '""').trim() + '"';
+                    }).join(',');
+                });
+                var blob = new Blob(['\ufeff' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+                var a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = (document.title.split(' · ')[0] + ' - ' + title).replace(/[\\/:*?"|\x3c\x3e]/g, '') + '.csv';
+                a.click();
+                URL.revokeObjectURL(a.href);
+            });
+            h2.appendChild(b);
         });
     })();
 </script>

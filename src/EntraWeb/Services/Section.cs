@@ -1,5 +1,8 @@
 namespace EntraWeb.Services;
 
+/// <summary>A health flag shown at the top of a page. Level: bad | warn | info.</summary>
+public sealed record Flag(string Level, string Text);
+
 public sealed record Cell(string Text, string? Href = null, string? Css = null)
 {
     public static implicit operator Cell(string text) => new(text);
@@ -21,10 +24,21 @@ public sealed class Section
     public string? Note { get; set; }
     public string? Error { get; set; }
 
+    /// <summary>Pretty-printed JSON (raw view). When set, the section renders collapsed.</summary>
+    public string? Raw { get; set; }
+
     public string Anchor => new string(Title.ToLowerInvariant().Select(c => char.IsLetterOrDigit(c) ? c : '-').ToArray());
-    public int Count => Pairs?.Count ?? Rows.Count;
+    public int Count => Raw != null ? 1 : Pairs?.Count ?? Rows.Count;
 
     public void Add(params Cell[] cells) => Rows.Add(cells);
+
+    /// <summary>Add a key/value row (turns the section into a key/value list). Empty values are skipped.</summary>
+    public void AddPair(string key, Cell value)
+    {
+        if (string.IsNullOrEmpty(value.Text)) return;
+        Pairs ??= new List<(string Key, Cell Value)>();
+        Pairs.Add((key, value));
+    }
 
     public static Section KeyValues(string title, params (string Key, Cell Value)[] pairs)
     {

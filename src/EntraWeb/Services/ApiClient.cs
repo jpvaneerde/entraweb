@@ -28,6 +28,10 @@ public sealed class ApiClient(
     public const string ArmScope = "https://management.azure.com/user_impersonation";
 
     const string GraphBase = "https://graph.microsoft.com/v1.0/";
+    const string BetaBase = "https://graph.microsoft.com/beta/";
+
+    /// <summary>Full URL for a Graph beta path (used for properties/reports not in v1.0).</summary>
+    public static string Beta(string path) => BetaBase + path.TrimStart('/');
     const string ArmBase = "https://management.azure.com";
 
     static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web);
@@ -174,12 +178,48 @@ public sealed class ApiClient(
         return skus.ToDictionary(s => s.Str("skuId"), s => s.Str("skuPartNumber"), StringComparer.OrdinalIgnoreCase);
     });
 
-    /// <summary>Entra role definition id → display name.</summary>
-    public Task<Dictionary<string, string>> RoleNames() => Cached("roledefs", async () =>
+    public sealed record RoleDef(string Id, string Name, bool Privileged, string TemplateId);
+
+    /// <summary>Entra role definitions (beta: includes isPrivileged), keyed by id.</summary>
+    public Task<Dictionary<string, RoleDef>> RoleDefs() => Cached("roledefs2", async () =>
     {
-        var defs = await GraphList("roleManagement/directory/roleDefinitions?$select=id,displayName");
-        return defs.ToDictionary(d => d.Str("id"), d => d.Str("displayName"), StringComparer.OrdinalIgnoreCase);
+        List<JsonElement> defs;
+        try
+        {
+            defs = await GraphList(Beta("roleManagement/directory/roleDefinitions?$select=id,displayName,isPrivileged,templateId"));
+        }
+        catch (ApiException)
+        {
+            defs = await GraphList("roleManagement/directory/roleDefinitions?$select=id,displayName,templateId");
+        }
+        return defs.ToDictionary(d => d.Str("id"),
+            d => new RoleDef(d.Str("id"), d.Str("displayName"), d.Bool("isPrivileged"), d.Str("templateId").OrIfEmpty(d.Str("id"))),
+            StringComparer.OrdinalIgnoreCase);
     });
+
+    /// <summary>Entra role definition id → display name.</summary>
+    public async Task<Dictionary<string, string>> RoleNames() =>
+        (await RoleDefs()).ToDictionary(kv => kv.Key, kv => kv.Value.Name, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>All Conditional Access policies (needs Policy.Read.All).</summary>
+    public Task<List<JsonElement>> CaPolicies() => Cached("capolicies", () =>
+        GraphList("identity/conditionalAccess/policies"));
+
+    /// <summary>Authentication strength policies, id → name (used in CA grant controls).</summary>
+    public Task<Dictionary<string, string>> AuthStrengthNames() => Cached("authstrengths", async () =>
+    {
+        try
+        {
+            var list = await GraphList("policies/authenticationStrengthPolicies?$select=id,displayName");
+            return list.ToDictionary(x => x.Str("id"), x => x.Str("displayName"), StringComparer.OrdinalIgnoreCase);
+        }
+        catch (ApiException)
+        {
+            return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        }
+    });
+
+    public string TenantId => http.HttpContext?.User.GetTenantId() ?? "";
 
     /// <summary>App roles and delegated scopes exposed by a service principal (by object id).</summary>
     public Task<JsonElement> ServicePrincipalPermissions(string spId) => Cached($"sp:{spId}", () =>

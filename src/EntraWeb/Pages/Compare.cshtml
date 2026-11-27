@@ -1,0 +1,17 @@
+@page
+@model CompareModel
+@{ ViewData["Title"] = Model.Heading.Length > 0 ? Model.Heading : "Compare"; }
+<form class="card search-card compare-form" method="get" action="/Compare">
+    <label class="field"><span>User A</span><input type="search" name="a" value="@Model.A" placeholder="UPN or object ID" autocomplete="off" /></label>
+    <label class="field"><span>User B</span><input type="search" name="b" value="@Model.B" placeholder="UPN or object ID" autocomplete="off" /></label>
+    <button class="btn primary" type="submit">Compare</button>
+</form>
+@if (string.IsNullOrWhiteSpace(Model.A) || string.IsNullOrWhiteSpace(Model.B))
+{
+    <p class="muted">Compares group memberships (incl. nested), licenses, Entra roles, PIM for Groups, app role assignments
+        and Azure resource roles. Handy for "make B like A" and "why can A do this and B can't".</p>
+}
+else
+{
+    <partial name="_Lookup" model="Model" />
+}

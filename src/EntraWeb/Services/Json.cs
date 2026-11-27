@@ -52,6 +52,23 @@ public static class Json
 
     public static bool Bool(this JsonElement e, string path) => e.Str(path) == "true";
 
+    /// <summary>True when the path exists and is an object or array (not null).</summary>
+    public static bool Has(this JsonElement e, string path) =>
+        TryResolve(e, path, out var v) && v.ValueKind is JsonValueKind.Object or JsonValueKind.Array;
+
+    /// <summary>String values of an array at a path.</summary>
+    public static List<string> Strings(this JsonElement e, string path) =>
+        e.Arr(path).Select(x => x.ValueKind == JsonValueKind.String ? x.GetString() ?? "" : x.GetRawText()).ToList();
+
+    /// <summary>Days from now until an ISO timestamp (negative = in the past); null when empty/invalid.</summary>
+    public static int? DaysUntil(string iso) =>
+        DateTimeOffset.TryParse(iso, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var d)
+            ? (int)Math.Floor((d - DateTimeOffset.UtcNow).TotalDays)
+            : null;
+
+    public static string Pretty(JsonElement e) =>
+        JsonSerializer.Serialize(e, new JsonSerializerOptions { WriteIndented = true });
+
     public static string OrIfEmpty(this string s, string fallback) => string.IsNullOrEmpty(s) ? fallback : s;
 
     public static string YesNo(this JsonElement e, string path) => e.Str(path) switch

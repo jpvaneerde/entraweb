@@ -4,16 +4,46 @@
     <h1>@Model.Heading @if (Model.Kind != null) {<span class="kind">@Model.Kind</span>}</h1>
     @if (!string.IsNullOrEmpty(Model.Subtitle)) {<p class="subtitle">@Model.Subtitle</p>}
 }
+@if (Model.Links.Count > 0 || Model.CompareId != null)
+{
+    <div class="actions">
+        @foreach (var l in Model.Links)
+        {
+            <a class="btn small" href="@l.Url" target="_blank" rel="noopener">@l.Text ↗</a>
+        }
+        @if (Model.CompareId != null)
+        {
+            <form class="compare" method="get" action="/Compare">
+                <input type="hidden" name="a" value="@Model.CompareId" />
+                <input type="search" name="b" placeholder="Compare with… (UPN or object ID)" autocomplete="off" />
+                <button class="btn small" type="submit">Compare</button>
+            </form>
+        }
+    </div>
+}
 @if (Model.Error != null)
 {
     <p class="notice error">@Model.Error</p>
+}
+@{
+    var flags = Model.Flags.Distinct()
+        .OrderBy(f => f.Level switch { "bad" => 0, "warn" => 1, _ => 2 }).ThenBy(f => f.Text).ToList();
+}
+@if (flags.Count > 0)
+{
+    <div class="flags">
+        @foreach (var f in flags)
+        {
+            <span class="flag @f.Level">@f.Text</span>
+        }
+    </div>
 }
 @if (Model.Sections.Count > 1)
 {
     <nav class="toc">
         @foreach (var s in Model.Sections)
         {
-            <a href="#@s.Anchor" class="@(s.Error != null ? "has-error" : s.Count == 0 ? "empty" : "")">@s.Title <b>@(s.Error != null ? "!" : s.Count.ToString())</b></a>
+            <a href="#@s.Anchor" class="@(s.Error != null ? "has-error" : s.Count == 0 ? "empty" : "")">@s.Title <b>@(s.Error != null ? "!" : s.Raw != null ? "{}" : s.Count.ToString())</b></a>
         }
     </nav>
 }
@@ -25,6 +55,10 @@
         @if (s.Error != null)
         {
             <p class="notice error">@s.Error</p>
+        }
+        else if (s.Raw != null)
+        {
+            <details><summary>Show JSON</summary><pre class="raw">@s.Raw</pre></details>
         }
         else if (s.Pairs != null)
         {
@@ -41,7 +75,7 @@
         }
         else
         {
-            <table>
+            <table class="data">
                 <thead><tr>@foreach (var c in s.Columns) {<th>@c</th>}</tr></thead>
                 <tbody>
                 @foreach (var r in s.Rows)

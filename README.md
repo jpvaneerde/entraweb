@@ -4,10 +4,14 @@ Part of the JPlay family (same look as JPlay and JPlaying Now). A small web app 
 
 | Page | Shows |
 |---|---|
-| **User** | Properties, licenses (direct or via which group), enabled/disabled service plans, group memberships (direct/nested, license groups, role-assignable), Entra roles via PIM (eligible/active, direct or via group), PIM for Groups, Azure resource roles via PIM across your subscriptions, app role assignments, owned objects |
-| **Group** | Properties, licenses assigned by the group, PIM assignments on the group, Entra roles (role-assignable groups), owners, members, member of, Azure roles, app roles |
-| **Enterprise app / managed identity** | Properties (incl. the Azure resource of a managed identity), Azure roles, Entra roles, application permissions granted, delegated grants, assigned users/groups, owners, member of |
-| **App registration** | Properties, redirect URIs, secrets/certificates with expiry status, federated credentials, requested API permissions, owners |
+| **User** | Health flags; properties; account & password (last change, never-expires, session revocation, guest invite state, cloud SID); sign-in activity; authentication methods (+ legacy per-user MFA); Identity Protection risk; **Conditional Access policies that include/exclude the user and why**; licenses and service plans; group memberships; Entra roles via PIM (privileged roles marked, AU-scoped roles resolved); PIM for Groups; Azure resource roles; administrative units; access packages; app role assignments; apps the user consented to; owned objects; devices; manager and direct reports; sponsors (guests); lifecycle dates; on-premises sync (immutableId, SID, extensionAttribute1–15, sync errors); proxy addresses and sign-in identities; change history (audit log); raw JSON |
+| **Group** | Health flags (paused dynamic rule, expiry, license errors); properties incl. Team / expiry / writeback / labels; licenses assigned; members with license errors; Conditional Access usage (incl. via parent groups); PIM assignments; Entra roles; owners, members, member of; Azure roles; app roles; access packages that grant it; admin units; change history; raw JSON |
+| **Enterprise app / managed identity** | Health flags (no owners, risky permissions, expiring SAML certs, unused); properties; sign-in activity; Azure roles; Entra roles; application permissions (high-risk marked); delegated grants (tenant-wide sensitive consents flagged); Conditional Access; assigned users/groups; owners; certificates & secrets on the service principal; credential usage; workload identity risk; change history; raw JSON |
+| **App registration** | Health flags; properties; token & client settings (token version, group/optional claims, implicit grant, public client, instance lock); secrets/certificates with expiry; credential usage; federated credentials; requested permissions (high-risk marked); owners; Conditional Access; change history; raw JSON |
+| **Compare** | Two users side by side: groups, licenses, Entra roles, PIM for Groups, app roles, Azure roles |
+| **Reports** | Expiring secrets/certificates, privileged role assignments (permanent vs eligible), stale users, unused apps, guests, disabled-but-licensed, license errors, apps without owners, high-risk permissions and consents |
+
+Every data table has a CSV button, and every object links to the Entra or Azure portal.
 
 The search box accepts names, UPNs, object IDs and app (client) IDs.
 
@@ -28,7 +32,7 @@ The search box accepts names, UPNs, object IDs and app (client) IDs.
 | Redirect URI (Web) | `https://entra.intherapy.eu/signin-oidc` (+ `https://localhost:5001/signin-oidc` for local dev) |
 | Front-channel logout URL | `https://entra.intherapy.eu/signout-callback-oidc` |
 | Federated credential | `k8s/fic.json`. Subject `system:serviceaccount:entra-gui:entra-gui` |
-| Delegated permissions (admin consent) | Microsoft Graph: `User.Read.All`, `GroupMember.Read.All`, `Directory.Read.All`, `Application.Read.All`, `RoleManagement.Read.Directory`, `RoleEligibilitySchedule.Read.Directory`, `RoleAssignmentSchedule.Read.Directory`, `PrivilegedEligibilitySchedule.Read.AzureADGroup`, `PrivilegedAssignmentSchedule.Read.AzureADGroup`, `offline_access`. Azure Service Management: `user_impersonation` |
+| Delegated permissions (admin consent) | Microsoft Graph: `User.Read.All`, `GroupMember.Read.All`, `Directory.Read.All`, `Application.Read.All`, `RoleManagement.Read.Directory`, `RoleEligibilitySchedule.Read.Directory`, `RoleAssignmentSchedule.Read.Directory`, `PrivilegedEligibilitySchedule.Read.AzureADGroup`, `PrivilegedAssignmentSchedule.Read.AzureADGroup`, `AuditLog.Read.All`, `Policy.Read.All`, `UserAuthenticationMethod.Read.All`, `IdentityRiskyUser.Read.All`, `IdentityRiskyServicePrincipal.Read.All`, `Device.Read.All`, `EntitlementManagement.Read.All`, `User-LifeCycleInfo.Read.All`, `offline_access`. Azure Service Management: `user_impersonation` |
 | Enterprise app | Assignment required = **Yes**, with yourself assigned |
 
 ```bash
@@ -82,6 +86,9 @@ dotnet run --urls https://localhost:5001
 ```
 
 Add `https://localhost:5001/signin-oidc` as a redirect URI on the app registration. Delete the secret again when you're done.
+
+Sign-in activity, credential usage and risk need Entra ID P1/P2 in the tenant. Everything else works without.
+After adding permissions and granting consent: **sign out and back in** so the app gets a token with the new scopes.
 
 ## Troubleshooting
 

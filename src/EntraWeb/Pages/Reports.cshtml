@@ -1,0 +1,19 @@
+@page "{name?}"
+@model ReportsModel
+@{ ViewData["Title"] = Model.Heading; }
+@if (Model.Name == null || Model.Sections.Count == 0 && Model.Error == null)
+{
+    <h1>Reports</h1>
+    <p class="subtitle">Tenant-wide checks, read with your own permissions. Large tenants can take a while.</p>
+    <div class="reports">
+        @foreach (var r in ReportsModel.All)
+        {
+            <a class="card" href="/Reports/@r.Key"><b>@r.Title</b><span>@r.Description</span></a>
+        }
+    </div>
+}
+else
+{
+    <p><a href="/Reports">← All reports</a></p>
+    <partial name="_Lookup" model="Model" />
+}
