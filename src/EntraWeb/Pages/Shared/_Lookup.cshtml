@@ -9,13 +9,13 @@
     <div class="actions">
         @foreach (var l in Model.Links)
         {
-            <a class="btn small" href="@l.Url" target="_blank" rel="noopener">@l.Text ↗</a>
+            <a class="btn small" href="@l.Url" target="_blank" rel="noopener">@l.Text<span aria-hidden="true"> ↗</span><span class="sr-only"> (opens in a new tab)</span></a>
         }
         @if (Model.CompareId != null)
         {
             <form class="compare" method="get" action="/Compare">
                 <input type="hidden" name="a" value="@Model.CompareId" />
-                <input type="search" name="b" placeholder="Compare with… (UPN or object ID)" autocomplete="off" />
+                <input type="search" name="b" placeholder="Compare with… (UPN or object ID)" aria-label="Compare with another user (UPN or object ID)" autocomplete="off" />
                 <button class="btn small" type="submit">Compare</button>
             </form>
         }
@@ -40,15 +40,30 @@
 }
 @if (Model.Sections.Count > 1)
 {
-    <nav class="toc">
+    <nav class="toc" aria-label="On this page">
         @foreach (var s in Model.Sections)
         {
             <a href="#@s.Anchor" class="@(s.Error != null ? "has-error" : s.Count == 0 ? "empty" : "")">@s.Title <b>@(s.Error != null ? "!" : s.Raw != null ? "{}" : s.Count.ToString())</b></a>
         }
     </nav>
 }
+@if (Model.AllEmpty && Model.EmptyMessage != null)
+{
+    <div class="empty-state card">
+        <p><b>@Model.EmptyMessage</b></p>
+        <p class="muted small">Try the full name, a UPN, an object ID or an app (client) ID for an exact match.</p>
+    </div>
+}
 @foreach (var s in Model.Sections)
 {
+    if (s.Error == null && s.Raw == null && s.Count == 0 && s.Note == null)
+    {
+        @* Nothing to show: a single collapsed line keeps long pages short. *@
+        <details id="@s.Anchor" class="card block empty-block">
+            <summary>@s.Title <span class="none">None</span></summary>
+        </details>
+        continue;
+    }
     <section id="@s.Anchor" class="card block">
         <h2>@s.Title</h2>
         @if (s.Note != null) {<p class="note">@s.Note</p>}
@@ -58,14 +73,14 @@
         }
         else if (s.Raw != null)
         {
-            <details><summary>Show JSON</summary><pre class="raw">@s.Raw</pre></details>
+            <details><summary>Show JSON · @(s.Raw.Length < 1024 ? s.Raw.Length + " B" : (s.Raw.Length / 1024) + " KB")</summary><pre class="raw">@s.Raw</pre></details>
         }
         else if (s.Pairs != null)
         {
             <table class="kv">
                 @foreach (var p in s.Pairs)
                 {
-                    <tr><th>@p.Key</th><td class="@p.Value.Css">@if (p.Value.Href != null) {<a href="@p.Value.Href">@p.Value.Text</a>} else {@p.Value.Text}</td></tr>
+                    <tr><th scope="row">@p.Key</th><td class="@p.Value.Css">@if (p.Value.Href != null) {<a href="@p.Value.Href">@p.Value.Text</a>} else {@p.Value.Text}</td></tr>
                 }
             </table>
         }
@@ -76,7 +91,7 @@
         else
         {
             <table class="data">
-                <thead><tr>@foreach (var c in s.Columns) {<th>@c</th>}</tr></thead>
+                <thead><tr>@foreach (var c in s.Columns) {<th scope="col">@c</th>}</tr></thead>
                 <tbody>
                 @foreach (var r in s.Rows)
                 {

@@ -66,14 +66,26 @@ public sealed class Section
 
     // Cell helpers
     public static Cell Link(string text, string? href) => new(text, href);
-    public static Cell Status(string text) => new(text, Css: text switch
+    /// <summary>
+    /// Colour for a status value. Only states that need attention get a colour (red = act now, amber = watch);
+    /// anything unrecognised is shown neutral rather than amber.
+    /// </summary>
+    public static Cell Status(string text)
     {
-        "Active" or "Success" or "Enabled" or "Yes" or "Valid" => "ok",
-        "Eligible" => "elig",
-        "Disabled" or "No" => "muted",
-        "" => null,
-        _ when text.StartsWith("Expired", StringComparison.Ordinal) => "bad",
-        _ when text.StartsWith("Expires in", StringComparison.Ordinal) => "warn",
-        _ => "warn"
-    });
+        var t = text.Trim().ToLowerInvariant();
+        string? css = t switch
+        {
+            "" => null,
+            "active" or "success" or "enabled" or "yes" or "valid" or "delivered" or "on" or "compliant" => "ok",
+            "eligible" => "elig",
+            "disabled" or "no" or "off" or "none" or "low" or "hidden" => "muted",
+            "high" or "failure" or "failed" or "error" => "bad",
+            "medium" or "warning" or "suspended" or "lockedout" or "paused" or "unknown" => "warn",
+            _ when t.StartsWith("expired", StringComparison.Ordinal) => "bad",
+            _ when t.StartsWith("expires in", StringComparison.Ordinal) => "warn",
+            _ when t.StartsWith("pending", StringComparison.Ordinal) => "warn",
+            _ => null
+        };
+        return new Cell(text, Css: css);
+    }
 }

@@ -20,7 +20,7 @@ public class GroupModel(ApiClient api) : LookupPageModel(api)
         var isUnified = g.Strings("groupTypes").Contains("Unified");
         Kind = g.GroupKind() + " group";
         Heading = g.Str("displayName");
-        Subtitle = g.Str("description");
+        Subtitle = g.Str("description").OrIfEmpty(g.Str("mail"));
         Links.Add(("Open in Entra", $"{EntraPortal}Microsoft_AAD_IAM/GroupDetailsMenuBlade/~/Overview/groupId/{gid}"));
 
         var isTeam = g.Strings("resourceProvisioningOptions").Contains("Team");

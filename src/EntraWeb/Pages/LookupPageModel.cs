@@ -18,6 +18,12 @@ public abstract class LookupPageModel(ApiClient api) : PageModel
     public string? Error { get; set; }
     public List<Section> Sections { get; } = new();
 
+    /// <summary>Message shown when the page ran but nothing matched (e.g. a search with no hits).</summary>
+    public string? EmptyMessage { get; set; }
+
+    /// <summary>True when the page has sections and none of them holds anything or failed.</summary>
+    public bool AllEmpty => Sections.Count > 0 && Sections.All(s => s.Error == null && s.Count == 0);
+
     /// <summary>Health flags collected while the sections load.</summary>
     public ConcurrentBag<Flag> Flags { get; } = new();
 
