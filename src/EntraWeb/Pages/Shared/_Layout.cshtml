@@ -10,18 +10,23 @@
     <link rel="icon" href="~/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="~/site.css" asp-append-version="true" />
     <script>
-        // Theme before first paint (same three themes as JPlay)
-        try { document.documentElement.dataset.theme = localStorage.getItem('jpentra-theme') || 'dark'; } catch (e) { }
+        // Theme before first paint (same three themes as JPlay). First visit follows the OS setting.
+        try {
+            document.documentElement.dataset.theme = localStorage.getItem('jpentra-theme')
+                || (window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+        } catch (e) { }
     </script>
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to content</a>
 <div class="shell">
     <header>
         <a href="/" class="logo"><partial name="_Logo" model="false" /></a>
         @if (User.Identity?.IsAuthenticated == true && !isHome)
         {
-            <form class="search" method="get" action="/">
+            <form class="search" method="get" action="/" role="search">
                 <input name="q" type="search" placeholder="Name, UPN, object ID or app ID"
+                       aria-label="Search Entra objects" title="Press / to search"
                        value="@Context.Request.Query["q"]" autocomplete="off" />
                 <button class="btn primary small" type="submit">Search</button>
             </form>
@@ -32,13 +37,13 @@
         }
         @if (User.Identity?.IsAuthenticated == true)
         {
-            <nav class="mainnav">
+            <nav class="mainnav" aria-label="Main">
                 <a href="/Compare">Compare</a>
                 <a href="/Reports">Reports</a>
             </nav>
         }
         <div class="right">
-            <button class="btn ghost small" id="theme" type="button" title="Switch theme">◐</button>
+            <button class="btn ghost small" id="theme" type="button" title="Switch theme" aria-label="Switch theme">◐</button>
             @if (User.Identity?.IsAuthenticated == true)
             {
                 <span class="who muted">@User.Identity?.Name</span>
@@ -46,7 +51,7 @@
             }
         </div>
     </header>
-    <main>
+    <main id="main" tabindex="-1">
         @RenderBody()
     </main>
 </div>
@@ -54,7 +59,11 @@
     (function () {
         var themes = ['dark', 'light', 'retro'];
         var btn = document.getElementById('theme');
-        function label() { btn.title = 'Theme: ' + document.documentElement.dataset.theme + ' (click to switch)'; }
+        function label() {
+            var name = document.documentElement.dataset.theme;
+            btn.title = 'Theme: ' + name + ' (click to switch)';
+            btn.setAttribute('aria-label', 'Switch theme. Current theme: ' + name);
+        }
         label();
         btn.addEventListener('click', function () {
             var cur = document.documentElement.dataset.theme || 'dark';
@@ -64,7 +73,77 @@
             label();
         });
 
-        // CSV export for every data table
+        // "/" focuses the search box (unless the user is already typing somewhere)
+        document.addEventListener('keydown', function (e) {
+            if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+            var t = e.target;
+            if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+            var box = document.querySelector('header input[name="q"]') || document.querySelector('input[name="q"]');
+            if (!box) return;
+            e.preventDefault();
+            box.focus();
+            box.select();
+        });
+
+        // Every data table: a filter box (when there are enough rows) and sortable column headers
+        document.querySelectorAll('section.block table.data').forEach(function (table) {
+            var tbody = table.tBodies[0];
+            var ths = table.tHead ? Array.from(table.tHead.rows[0].cells) : [];
+            var sec = table.closest('section');
+            var heading = sec && sec.querySelector('h2') ? sec.querySelector('h2').textContent.trim() : 'table';
+
+            if (tbody.rows.length > 5) {
+                var bar = document.createElement('div');
+                bar.className = 'table-tools';
+                var input = document.createElement('input');
+                input.type = 'search';
+                input.className = 'table-filter';
+                input.placeholder = 'Filter rows…';
+                input.setAttribute('aria-label', 'Filter ' + heading);
+                var count = document.createElement('span');
+                count.className = 'muted small count';
+                count.setAttribute('aria-live', 'polite');
+                bar.appendChild(input);
+                bar.appendChild(count);
+                table.parentNode.insertBefore(bar, table);
+
+                var total = tbody.rows.length;
+                input.addEventListener('input', function () {
+                    var q = input.value.trim().toLowerCase();
+                    var shown = 0;
+                    Array.from(tbody.rows).forEach(function (tr) {
+                        tr.hidden = q !== '' && tr.textContent.toLowerCase().indexOf(q) < 0;
+                        if (!tr.hidden) shown++;
+                    });
+                    count.textContent = q ? shown + ' of ' + total : '';
+                });
+            }
+
+            ths.forEach(function (th, idx) {
+                var text = th.textContent;
+                var btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'sort';
+                btn.textContent = text;
+                btn.title = 'Sort by ' + text;
+                th.textContent = '';
+                th.appendChild(btn);
+                btn.addEventListener('click', function () {
+                    var asc = th.getAttribute('aria-sort') !== 'ascending';
+                    ths.forEach(function (o) { o.removeAttribute('aria-sort'); });
+                    th.setAttribute('aria-sort', asc ? 'ascending' : 'descending');
+                    var rows = Array.from(tbody.rows);
+                    rows.sort(function (a, b) {
+                        var x = a.cells[idx] ? a.cells[idx].innerText.trim() : '';
+                        var y = b.cells[idx] ? b.cells[idx].innerText.trim() : '';
+                        return x.localeCompare(y, undefined, { numeric: true, sensitivity: 'base' }) * (asc ? 1 : -1);
+                    });
+                    rows.forEach(function (r) { tbody.appendChild(r); });
+                });
+            });
+        });
+
+        // CSV export for every data table (exports the rows currently shown, so filters apply)
         document.querySelectorAll('section.block').forEach(function (sec) {
             var table = sec.querySelector('table.data');
             var h2 = sec.querySelector('h2');
@@ -73,12 +152,14 @@
             var b = document.createElement('button');
             b.type = 'button'; b.className = 'btn ghost small csv'; b.textContent = 'CSV';
             b.addEventListener('click', function () {
-                var rows = Array.from(table.rows).map(function (tr) {
+                var rows = Array.from(table.rows).filter(function (tr) { return !tr.hidden; }).map(function (tr) {
                     return Array.from(tr.cells).map(function (c) {
-                        return '"' + c.innerText.replace(/"/g, '""').trim() + '"';
+                        var sortBtn = c.querySelector('button.sort');
+                        var text = sortBtn ? sortBtn.textContent : c.innerText;
+                        return '"' + text.replace(/"/g, '""').trim() + '"';
                     }).join(',');
                 });
-                var blob = new Blob(['\ufeff' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+                var blob = new Blob(['﻿' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8' });
                 var a = document.createElement('a');
                 a.href = URL.createObjectURL(blob);
                 a.download = (document.title.split(' · ')[0] + ' - ' + title).replace(/[\\/:*?"|\x3c\x3e]/g, '') + '.csv';

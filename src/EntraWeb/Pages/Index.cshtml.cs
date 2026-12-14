@@ -8,6 +8,9 @@ namespace EntraWeb.Pages;
 /// <summary>Search users, groups, enterprise apps / managed identities and app registrations.</summary>
 public class IndexModel(ApiClient api) : LookupPageModel(api)
 {
+    /// <summary>Matches shown per category; a notice appears when there are more.</summary>
+    const int MaxResults = 50;
+
     [BindProperty(SupportsGet = true)]
     public string? Q { get; set; }
 
@@ -18,6 +21,8 @@ public class IndexModel(ApiClient api) : LookupPageModel(api)
         Heading = "Entra ID lookup";
         var q = (Q ?? "").Replace("\"", "").Replace("'", "").Trim();
         if (q.Length == 0) return;
+        Subtitle = $"Results for “{q}”";
+        EmptyMessage = $"No matches for “{q}”.";
 
         // A GUID: object id → jump straight to the object; app id → show matching app/SP
         if (Guid.TryParse(q, out _))
@@ -58,7 +63,11 @@ public class IndexModel(ApiClient api) : LookupPageModel(api)
     Task<Section> Search(string title, string path, string type, bool eventual) =>
         Load(title, new[] { "Name", "Detail", "Type" }, async s =>
         {
-            foreach (var o in await Api.GraphList(path, eventual, max: 50))
+            // Ask for one extra item so we know whether the list was cut short.
+            var items = await Api.GraphList(path, eventual, max: MaxResults + 1);
+            if (items.Count > MaxResults)
+                s.Note = $"Showing the first {MaxResults} matches. Refine the search to narrow the list.";
+            foreach (var o in items.Take(MaxResults))
             {
                 var detail = type switch
                 {

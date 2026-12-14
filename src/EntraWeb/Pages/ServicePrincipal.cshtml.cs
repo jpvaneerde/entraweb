@@ -23,7 +23,7 @@ public class ServicePrincipalModel(ApiClient api) : LookupPageModel(api)
         var type = sp.Str("servicePrincipalType");
         var isMi = type == "ManagedIdentity";
         var ownTenant = sp.Str("appOwnerOrganizationId").Equals(Api.TenantId, StringComparison.OrdinalIgnoreCase);
-        Kind = isMi ? "Managed identity" : ownTenant ? "Enterprise application (own app)" : "Enterprise application";
+        Kind = isMi ? "Managed identity" : ownTenant ? "Enterprise app (own app)" : "Enterprise app";
         Heading = sp.Str("displayName");
         Subtitle = appId;
 
